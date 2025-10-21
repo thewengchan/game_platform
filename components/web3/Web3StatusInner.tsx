@@ -10,6 +10,7 @@ import { useBABTBalanceOf } from '@/hooks/useContract';
 import { gamerEmailInfoAtom } from '@/store/gamer/state';
 import Popover from '../popover';
 import { useLogoutCallback } from '@/hooks/user';
+import Web3Balance from './Web3Balance';
 
 function Web3StatusInner() {
   const { address, connector } = useAccount();
@@ -35,6 +36,11 @@ function Web3StatusInner() {
         render={() => (
           <div className="flex items-start gap-3">
             <div className="backdrop-box flex flex-col gap-3 rounded-lg p-3">
+              <div className="flex flex-col gap-2">
+                <p className="text-sm text-gray">Balance</p>
+                <Web3Balance className="text-base font-semibold" />
+              </div>
+              <div className="h-px w-full bg-gray-650" />
               <p>{gamerEmailInfo.email}</p>
               <div
                 className="flex-center cursor-pointer rounded-lg p-2.5 hover:bg-white/[0.12] hover:backdrop-blur-lg"

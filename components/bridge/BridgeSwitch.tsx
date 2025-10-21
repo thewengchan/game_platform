@@ -10,14 +10,7 @@ import { Tooltip } from '../tooltip';
 import Table from '../table';
 import { createColumnHelper } from '@tanstack/react-table';
 import dayjs from 'dayjs';
-import {
-  BridgeTxs,
-  HistoryResult,
-  useBadgeHistory,
-  useBadgeNFT,
-  useBridgeContract,
-  useNFTContract,
-} from '@/hooks/bridge';
+import { BridgeTxs, HistoryResult, useBadgeHistory, useBadgeNFT, useBridgeContract, useNFTContract } from '@/hooks/bridge';
 import { BadgeInfo, COMMUNITY_NFT_CAMPAIGN_ID, GalxeBadge, NFTQueryResult, P12_COMMUNITY_BADGE } from '@/constants';
 import { groupBy } from 'lodash-es';
 import {
@@ -31,6 +24,7 @@ import { toast } from 'react-toastify';
 import { shortenHash } from '@/utils';
 import ChainIcon from './ChainIcon';
 import ReactGA from 'react-ga4';
+import { useNativeBalance } from '@/hooks/useNativeBalance';
 
 const historyColumnHelper = createColumnHelper<BridgeTxs>();
 
@@ -49,6 +43,7 @@ export default function BridgeSwitch() {
   const { data, refetch } = useBadgeNFT(address);
   const { data: historyData, isLoading } = useBadgeHistory<HistoryResult>(address);
   const [orderData, setOrderData] = useState<BridgeTxs[]>([]);
+  const { refetch: refetchBalance } = useNativeBalance();
 
   const [nftOwned, setNFTOwned] = useState<GalxeBadge[][]>([]);
   const [restBadge, setRestBadge] = useState<BadgeInfo[]>([]);
@@ -62,6 +57,7 @@ export default function BridgeSwitch() {
     hash: approveHash,
     onSuccess() {
       setApproveHash(undefined);
+      refetchBalance();
       if (!NFTContract || !address || !selectedBadge) return;
       const bridgeAddress = selectedBadge.chainId === polygon.id ? BADGE_BRIDGE_ADDRESS : BADGE_BRIDGE_ADDRESS_BSC;
       NFTContract.read
@@ -80,6 +76,7 @@ export default function BridgeSwitch() {
     hash: revokeHash,
     onSuccess() {
       setRevokeHash(undefined);
+      refetchBalance();
       if (!NFTContract || !address || !selectedBadge) return;
       const bridgeAddressOld = selectedBadge.chainId === polygon.id ? BADGE_BRIDGE_ADDRESS_OLD : BADGE_BRIDGE_ADDRESS_BSC_OLD;
       NFTContract.read
@@ -104,6 +101,7 @@ export default function BridgeSwitch() {
       });
       toast.success(<Message title="Bridge Successfully" />);
       setConfirmHash(undefined);
+      refetchBalance();
       refetch();
     },
     onError() {
@@ -144,7 +142,7 @@ export default function BridgeSwitch() {
       .catch((error) => {
         console.log(error);
       });
-  }, [selectedBadge, chain?.id, address]);
+  }, [selectedBadge, chain?.id, address, NFTContract]);
 
   useEffect(() => {
     const galxeBadges: GalxeBadge[] = ((data as any)?.user as NFTQueryResult)?.galxeBadges;

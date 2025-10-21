@@ -10,7 +10,8 @@ import PredictionDialog from './PredictionDialog';
 import { useIsMounted } from '../../hooks/useIsMounted';
 import { useCollabContract } from '../../hooks/useContract';
 import { PredictionItem, PredictionOption, predictions } from './predictions';
-import { Hash } from "viem";
+import { Hash } from 'viem';
+import { useNativeBalance } from '../../hooks/useNativeBalance';
 
 type PredictionProps = {
   deadline?: number;
@@ -27,6 +28,7 @@ export default function Prediction({ signature, deadline }: PredictionProps) {
   const [answer, setAnswer] = useState<PredictionOption | undefined>(undefined);
   const [prediction, setPrediction] = useState<PredictionItem | undefined>(undefined);
   const { switchNetwork, isLoading: isSwitchNetworkLoading } = useSwitchNetwork({ chainId: ARCANA_CHAIN_ID });
+  const { refetch: refetchBalance } = useNativeBalance();
 
   const submitStatus = useMemo(() => {
     return !!(address && signature);
@@ -43,6 +45,8 @@ export default function Prediction({ signature, deadline }: PredictionProps) {
       ReactGA.event({ action: 'qatar', category: 'Click', label: 'quizsub' });
       // @ts-ignore
       const transactionHash = await collabContract.write.saveStamp(['qatar2022', prediction.ipfs, deadline, signature]);
+      // Refetch balance after transaction
+      await refetchBalance();
       toast.success(
         <Message
           title="Mission Complete"

@@ -17,6 +17,7 @@ import { fetchCollabJoin, fetchCollabUserInfo } from '../../lib/api';
 import { collabClaimModalAtom, collabUserInfoAtom } from '../../store/collab/state';
 import { useCollabIsJoined, useCollabIsClaim, useFetchCollabUserInfo } from '../../hooks/collab';
 import type { CollabInfoType, CollabUserInfo, CollabUserParams, Response } from '../../lib/types';
+import { useNativeBalance } from '../../hooks/useNativeBalance';
 
 dayjs.extend(isBetween);
 
@@ -48,6 +49,7 @@ export default function CollabInfoButton({ data }: CollabInfoButtonProps) {
   const isCorrectNetwork = useMemo(() => chain?.id === COLLAB_CHAIN_ID, [chain?.id]);
   const { switchNetwork, isLoading: isSwitchNetworkLoading } = useSwitchNetwork({ chainId: ARCANA_CHAIN_ID });
   const collabContract = useCollabContract();
+  const { refetch: refetchBalance } = useNativeBalance();
 
   const mutationJoin = useMutation<Response<CollabUserInfo>, any, CollabUserParams, any>((data) => fetchCollabJoin(data), {
     onSuccess: (data) => {
@@ -106,6 +108,8 @@ export default function CollabInfoButton({ data }: CollabInfoButtonProps) {
       mutationJoin.mutate({ collabCode, walletAddress: address });
       // @ts-ignore
       const transactionHash = await collabContract.write.saveStamp([collabCode, onChainIpfs]);
+      // Refetch balance after transaction confirmation
+      await refetchBalance();
       toast.success(
         <Message
           title="Mission Complete"
@@ -127,7 +131,18 @@ export default function CollabInfoButton({ data }: CollabInfoButtonProps) {
       toast.error(<Message title="Ah shit, here we go again" message="save error" />);
       setIsWriteLoading(false);
     }
-  }, [isChainJoined, collabContract, address, isCorrectNetwork, setConnectOpen, switchNetwork, collabCode, onChainIpfs]);
+  }, [
+    isChainJoined,
+    collabContract,
+    address,
+    isCorrectNetwork,
+    setConnectOpen,
+    switchNetwork,
+    collabCode,
+    onChainIpfs,
+    mutationJoin,
+    refetchBalance,
+  ]);
 
   useEffect(() => {
     if (
